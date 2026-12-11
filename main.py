@@ -31,8 +31,9 @@ for _ in range(total):
     rows = int(data[pos:sp])
     cols = int(data[sp + 1:nl])
     pos = nl + 1
-    seg = data[pos:pos + rows * (cols + 1)]
-    pos += rows * (cols + 1)
+    stride = cols + 1
+    seg = data[pos:pos + rows * stride]
+    pos += rows * stride
     if cols & 1:
         width = cols + 2
         padded = seg.replace(b"\n", b"##")
@@ -46,40 +47,41 @@ for _ in range(total):
     else:
         free0 = int(text[-2::-2], 2)
         free1 = int(text[::-2], 2)
-    sr, sc = divmod(seg.find(83), cols + 1)
-    er, ec = divmod(seg.find(69), cols + 1)
+    sr, sc = divmod(seg.find(83), stride)
+    er, ec = divmod(seg.find(69), stride)
     src = sr * width + sc
     dst = er * width + ec
     if dst < src:
         src, dst = dst, src
     manh = abs(sr - er) + abs(sc - ec)
     half = (width - 1) // 2
+    hp1 = half + 1
     spar = src & 1
-    avail = (free0 if spar == 0 else free1) ^ (1 << (src >> 1))
+    front = 1 << (src >> 1)
+    avail = (free0 if spar == 0 else free1) ^ front
     free_opp = free1 if spar == 0 else free0
     goal = 1 << (dst >> 1)
     gpar = dst & 1
-    front = 1 << (src >> 1)
     dist = 0
     rounds = 0
     answer = -1
     while front:
         if spar == 0:
             mid = (front | (front >> 1) | (front << half)
-                   | (front >> (half + 1))) & free_opp
+                   | (front >> hp1)) & free_opp
             if gpar == 1 and dist + 1 >= manh and mid & goal:
                 answer = dist + 1
                 break
-            front = ((mid << 1) | mid | (mid << (half + 1))
+            front = ((mid << 1) | mid | (mid << hp1)
                      | (mid >> half)) & avail
         else:
-            mid = ((front << 1) | front | (front << (half + 1))
+            mid = ((front << 1) | front | (front << hp1)
                    | (front >> half)) & free_opp
             if gpar == 0 and dist + 1 >= manh and mid & goal:
                 answer = dist + 1
                 break
             front = (mid | (mid >> 1) | (mid << half)
-                     | (mid >> (half + 1))) & avail
+                     | (mid >> hp1)) & avail
         avail ^= front
         dist += 2
         if gpar == spar and dist >= manh and front & goal:
